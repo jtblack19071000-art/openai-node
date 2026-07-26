@@ -187,6 +187,9 @@ export function accumulateResponse(
     case 'response.reasoning_summary_part.added': {
       const output = getOutput(snapshot, event.output_index);
       if (output.type === 'reasoning') {
+        if (!output.summary) {
+          output.summary = [];
+        }
         output.summary.push(structuredClone(event.part));
       }
       break;
@@ -194,6 +197,9 @@ export function accumulateResponse(
     case 'response.reasoning_summary_part.done': {
       const output = getOutput(snapshot, event.output_index);
       if (output.type === 'reasoning') {
+        if (!output.summary) {
+          output.summary = [];
+        }
         getContent(output.summary, event.summary_index);
         output.summary[event.summary_index] = structuredClone(event.part);
       }
@@ -202,6 +208,9 @@ export function accumulateResponse(
     case 'response.reasoning_summary_text.delta': {
       const output = getOutput(snapshot, event.output_index);
       if (output.type === 'reasoning') {
+        if (!output.summary) {
+          output.summary = [];
+        }
         const part = getContent(output.summary, event.summary_index);
         part.text += event.delta;
       }
@@ -210,6 +219,9 @@ export function accumulateResponse(
     case 'response.reasoning_summary_text.done': {
       const output = getOutput(snapshot, event.output_index);
       if (output.type === 'reasoning') {
+        if (!output.summary) {
+          output.summary = [];
+        }
         const part = getContent(output.summary, event.summary_index);
         part.text = event.text;
       }
@@ -408,7 +420,10 @@ function getOutput(snapshot: Response, outputIndex: number): Response['output'][
   return output;
 }
 
-function getContent<T>(content: Array<T>, contentIndex: number): T {
+function getContent<T>(content: Array<T> | undefined | null, contentIndex: number): T {
+  if (!content) {
+    throw new OpenAIError(`missing content at index ${contentIndex}`);
+  }
   const part = content[contentIndex];
   if (!part) {
     throw new OpenAIError(`missing content at index ${contentIndex}`);

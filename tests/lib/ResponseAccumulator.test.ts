@@ -222,6 +222,59 @@ describe('ResponseAccumulator', () => {
       content: [{ type: 'refusal', refusal: 'I cannot help with that.' }],
     });
   });
+
+  it('handles reasoning summary events on output items with uninitialized summary', () => {
+    const snapshot = accumulateEvents([
+      { type: 'response.created', sequence_number: 0, response: makeResponse() },
+      {
+        type: 'response.output_item.added',
+        sequence_number: 1,
+        output_index: 0,
+        item: {
+          id: 'rs_123',
+          type: 'reasoning',
+          status: 'in_progress',
+        } as any,
+      },
+      {
+        type: 'response.reasoning_summary_part.added',
+        sequence_number: 2,
+        item_id: 'rs_123',
+        output_index: 0,
+        summary_index: 0,
+        part: { type: 'summary_text', text: '' },
+      },
+      {
+        type: 'response.reasoning_summary_text.delta',
+        sequence_number: 3,
+        item_id: 'rs_123',
+        output_index: 0,
+        summary_index: 0,
+        delta: 'The model ',
+      },
+      {
+        type: 'response.reasoning_summary_text.delta',
+        sequence_number: 4,
+        item_id: 'rs_123',
+        output_index: 0,
+        summary_index: 0,
+        delta: 'reasoned about the problem.',
+      },
+      {
+        type: 'response.reasoning_summary_part.done',
+        sequence_number: 5,
+        item_id: 'rs_123',
+        output_index: 0,
+        summary_index: 0,
+        part: { type: 'summary_text', text: 'The model reasoned about the problem.' },
+      },
+    ]);
+
+    expect(snapshot.output[0]).toMatchObject({
+      type: 'reasoning',
+      summary: [{ type: 'summary_text', text: 'The model reasoned about the problem.' }],
+    });
+  });
 });
 
 function accumulateEvents(events: ResponseStreamEvent[]): Response {
